@@ -34,7 +34,7 @@ export const format = ({
       acornPlugin,
       angularPlugin,
       babelPlugin,
-      estreePlugin,
+      // estreePlugin,
       flowPlugin,
       glimmerPlugin,
       graphqlPlugin,

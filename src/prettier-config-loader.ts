@@ -1,11 +1,13 @@
+import micromatch from "micromatch";
+
 import { App, EventRef, Notice, TFile, normalizePath } from "obsidian";
 
-import type { Options } from "prettier";
+import { type Config } from "prettier";
 
 const PRETTIER_CONFIG_PATH = normalizePath("prettierrc.json");
 
 export class PrettierConfigLoader {
-  private options: Options = {};
+  private options: Config = {};
 
   constructor(
     private readonly app: App,
@@ -20,7 +22,7 @@ export class PrettierConfigLoader {
     }
 
     const fileContents = await this.app.vault.read(file);
-    const options = JSON.parse(fileContents) as Options;
+    const options = JSON.parse(fileContents) as Config;
 
     return options;
   }
@@ -56,7 +58,75 @@ export class PrettierConfigLoader {
     await this.loadPrettierOptions();
   }
 
-  getOptions() {
-    return this.options;
+  getOptions(filePath: string) {
+    return mergeOverrides(this.options, filePath);
+    // const options = await resolveConfig(filePath);
+    // return this.options;
   }
+}
+
+function mergeOverrides(config: Config, filePath: string) {
+  const { overrides, ...options } = config;
+  if (filePath && overrides) {
+    // const relativeFilePath = path.relative(
+    //   path.dirname(PRETTIER_CONFIG_PATH),
+    //   filePath,
+    // );
+    for (const override of overrides) {
+      if (
+        pathMatchesGlobs(
+          // relativeFilePath,
+          filePath,
+          override.files,
+          override.excludeFiles,
+        )
+      ) {
+        Object.assign(options, override.options);
+      }
+    }
+  }
+
+  console.log({ options });
+
+  return options;
+}
+
+// Based on eslint: https://github.com/eslint/eslint/blob/master/lib/config/config-ops.js
+function pathMatchesGlobs(
+  filePath: string,
+  patterns: string | string[],
+  excludedPatterns?: string | string[],
+) {
+  const patternList = Array.isArray(patterns) ? patterns : [patterns];
+  // micromatch always matches against basename when the option is enabled
+  // use only patterns without slashes with it to match minimatch behavior
+  const [withSlashes, withoutSlashes] = partition(patternList, (pattern) =>
+    pattern.includes("/"),
+  );
+
+  return (
+    micromatch.isMatch(filePath, withoutSlashes, {
+      ignore: excludedPatterns,
+      basename: true,
+      dot: true,
+    }) ||
+    micromatch.isMatch(filePath, withSlashes, {
+      ignore: excludedPatterns,
+      basename: false,
+      dot: true,
+    })
+  );
+}
+
+function partition<Element>(
+  array: Array<Element>,
+  predicate: (value: Element) => boolean,
+): [Array<Element>, Array<Element>] {
+  const result: [Array<Element>, Array<Element>] = [[], []];
+
+  for (const value of array) {
+    result[predicate(value) ? 0 : 1].push(value);
+  }
+
+  return result;
 }

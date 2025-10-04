@@ -1,6 +1,6 @@
 {
-  "id": "format-with-prettier",
-  "name": "Format with Prettier",
+  "id": "format-with-prettier-with-overrides",
+  "name": "Format with Prettier (with overrides)",
   "version": "0.12.0",
   "minAppVersion": "1.9.0",
   "description": "Format files in your vault using Prettier.",
